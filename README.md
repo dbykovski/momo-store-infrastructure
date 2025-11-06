@@ -1,93 +1,183 @@
-# momo-store-infrastructure
+# 🏗️ Momo Store Infrastructure
 
+Инфраструктура для учебного проекта **Momo Store** — пельменной по курсу *"DevOps для эксплуатации и разработки"*.  
+Проект демонстрирует применение **Terraform, GitLab CI, Helm и GitOps-подхода** при развёртывании приложения в **Яндекс Облаке**.
 
+---
 
-## Getting started
+## ☁️ Архитектура инфраструктуры
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+Инфраструктура создаётся полностью с помощью **Terraform** и включает:
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+| Компонент | Назначение |
+|------------|------------|
+| **VPC (сеть + подсеть)** | Виртуальная частная сеть для компонентов Kubernetes |
+| **Service Accounts (2)** | Отдельные сервисные аккаунты для master и worker-нод |
+| **IAM роли** | Доступ к VPC, Compute, Registry и управлению кластером |
+| **Kubernetes Cluster** | Managed Service for Kubernetes (STABLE release channel) |
+| **Node Group** | Группа нод с авто-масштабированием (1–3 ноды) |
+| **S3 Bucket** | Object Storage для хранения изображений и Terraform state |
+| **Static Upload** | Автоматическая загрузка файлов из `./images` в бакет |
+| **Outputs** | Команда для получения kubeconfig через `yc` CLI |
 
-## Add your files
+---
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+## ⚙️ Стек технологий
 
+- **Terraform** — инфраструктура как код  
+- **Yandex Cloud** — облачная платформа (Managed K8s, Object Storage, IAM)  
+
+---
+
+## 📦 Структура репозитория
 ```
-cd existing_repo
-git remote add origin https://gitlab.praktikum-services.ru/std-ext-019-01/momo-store-infrastructure.git
-git branch -M main
-git push -uf origin main
+momo-store-infrastructure/
+├── backend.tf # Настройки удалённого хранения state в Object Storage
+├── main.tf # Определение провайдеров Terraform
+├── providers.tf # Подключение Yandex Cloud провайдера
+├── variables.tf # Переменные Terraform
+├── terraform.tfvars # Значения переменных
+├── network.tf # Создание VPC и подсети
+├── service_accounts.tf # Сервисные аккаунты и IAM роли
+├── k8s.tf # Создание Kubernetes кластера и node group
+├── static-backet.tf # Создание S3-бакета и загрузка изображений
+├── outputs.tf # Вывод полезных данных и команд
+└── images/ # Локальные файлы для загрузки в Object Storage
 ```
 
-## Integrate with your tools
+---
 
-- [ ] [Set up project integrations](https://gitlab.praktikum-services.ru/std-ext-019-01/momo-store-infrastructure/-/settings/integrations)
 
-## Collaborate with your team
+---
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+## 🚀 Развёртывание инфраструктуры
 
-## Test and Deploy
+### 1. Подготовка окружения
 
-Use the built-in continuous integration in GitLab.
+1. Установить зависимости:
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+   ```bash
+   brew install terraform yandex-cloud
+   ```
+2. Аутентифицироваться в Яндекс.Облаке:
 
-***
+   ```bash
+   yc init
+   ```
+3. Скачать JSON-ключ сервисного аккаунта и сохранить как `key.json` в корень проекта.
 
-# Editing this README
+> ⚠️ Файл `key.json` добавлен в `.gitignore`.
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+---
 
-## Suggestions for a good README
+### 2. Инициализация Terraform
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Terraform использует **S3-бэкенд** в Object Storage для хранения состояния (`terraform.tfstate`).
 
-## Name
-Choose a self-explaining name for your project.
+```bash
+terraform init
+terraform plan
+terraform apply
+```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+После успешного создания инфраструктуры Terraform выведет:
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+```bash
+Outputs:
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+cluster_id = "cat9quf4qv9m8fr********"
+get_kubeconfig = yc managed-kubernetes cluster get-credentials momo-k8s --external --force
+static_bucket_url = "https://storage.yandexcloud.net/dbykovski-momo-storage/"
+```
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+---
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+### 3. Подключение к кластеру Kubernetes
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+```bash
+yc managed-kubernetes cluster get-credentials momo-k8s --external --force
+kubectl get nodes
+```
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+---
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+## 🧩 Переменные Terraform
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+| Переменная           | Описание                              | Default                  |
+| -------------------- | ------------------------------------- | ------------------------ |
+| `cloud_id`           | ID облака Yandex Cloud                | —                        |
+| `folder_id`          | ID каталога                           | —                        |
+| `sa_key_file`        | Путь к JSON-ключу сервисного аккаунта | —                        |
+| `default_zone`       | Зона размещения ресурсов              | `ru-central1-a`          |
+| `network_name`       | Имя VPC сети                          | `momo-network`           |
+| `subnet_a_cidr`      | CIDR подсети                          | `10.128.0.0/24`          |
+| `cluster_name`       | Имя Kubernetes кластера               | `momo-k8s`               |
+| `node_group_name`    | Имя группы нод                        | `momo-nodes`             |
+| `node_vm_type`       | Тип ВМ для нод                        | `standard-v2`            |
+| `node_cores`         | Количество CPU на ноду                | `2`                      |
+| `node_memory`        | Количество памяти (ГБ)                | `2`                      |
+| `node_disk_size`     | Размер диска (ГБ)                     | `64`                     |
+| `node_count_min`     | Минимум нод                           | `1`                      |
+| `node_count_max`     | Максимум нод                          | `3`                      |
+| `static_bucket_name` | Имя Object Storage бакета             | `dbykovski-momo-storage` |
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+---
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+## 🪣 Object Storage
 
-## License
-For open source projects, say how it is licensed.
+После выполнения `terraform apply` создаётся публичный бакет
+`https://storage.yandexcloud.net/dbykovski-momo-storage/`,
+куда автоматически загружаются файлы из папки `./images`.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Права доступа:
+
+* ✅ чтение — публичное
+* 🚫 листинг содержимого — запрещён
+
+---
+
+## ☸️ Kubernetes Cluster
+
+* Тип: **Managed Service for Kubernetes**
+* Release Channel: **STABLE**
+* Master — публичный доступ
+* Node Group:
+
+  * Автомасштабирование: 1–3 ноды
+  * Тип: `standard-v2`
+  * 2 CPU, 2 GB RAM, 64 GB HDD
+* Автоматически создаются:
+
+  * Service Accounts для Master и Nodes
+  * IAM роли (`editor`, `compute.admin`, `container-registry.images.puller`, `vpc.publicAdmin`)
+
+---
+
+## 🔐 Безопасность
+
+* JSON-ключ сервисного аккаунта **не хранится в Git**, путь задаётся переменной `sa_key_file`
+* Доступы к Terraform backend через IAM и GitLab CI/CD Variables (если автоматизация)
+* Object Storage настроен на публичное чтение только статических файлов
+
+---
+
+## 📘 Полезные команды
+
+```bash
+# Проверить текущее состояние
+terraform state list
+
+# Удалить инфраструктуру
+terraform destroy
+
+# Получить kubeconfig повторно
+yc managed-kubernetes cluster get-credentials momo-k8s --external --force
+```
+
+---
+
+## 👨‍💻 Автор
+
+- **Дмитрий Быковский**, std-ext-019-01  
+- Проект по курсу *«DevOps для эксплуатации и разработки»*  
+- Ноябрь 2025

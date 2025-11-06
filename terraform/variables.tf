@@ -1,37 +1,83 @@
-variable "cloud_id" {}
-variable "folder_id" {}
-variable "sa_key_file" {}
+#########################################
+# ☁️ Yandex Cloud настройки
+#########################################
+
+variable "cloud_id" {
+  description = "Идентификатор облака Yandex Cloud"
+  type        = string
+  sensitive   = true
+}
+
+variable "folder_id" {
+  description = "Идентификатор каталога в Yandex Cloud"
+  type        = string
+  sensitive   = true
+}
+
+variable "sa_key_file" {
+  description = "Путь к JSON-ключу сервисного аккаунта для Terraform"
+  type        = string
+  sensitive   = true
+}
+
+#########################################
+# 🌍 Сеть
+#########################################
 
 variable "default_zone" { 
-  default = "ru-central1-a"
+  description = "Зона доступности по умолчанию"
+  type        = string
+  default     = "ru-central1-a"
 }
 
 variable "network_name" {
-  default = "momo-network"
+  description = "Имя сети VPC"
+  type        = string
+  default     = "momo-network"
 }
 
+variable "subnet_a_cidr" {
+  description = "CIDR подсети A"
+  type        = string
+  default     = "10.128.0.0/24"
+}
+
+#########################################
+# ☸️ Kubernetes Cluster
+#########################################
+
 variable "cluster_name" {
-  default = "momo-k8s"
+  description = "Имя Kubernetes кластера"
+  type        = string
+  default     = "momo-k8s"
 }
 
 variable "node_group_name" {
-  default = "momo-nodes"
+  description = "Имя группы нод Kubernetes"
+  type        = string
+  default     = "momo-nodes"
 }
 
+#########################################
+# ⚙️ Настройки Node Group
+#########################################
+
 variable "node_count_min" {
-  default = 1
+  description = "Минимальное количество нод в группе"
+  type        = number
+  default     = 1
 }
 
 variable "node_count_max" {
-  default = 3
+  description = "Максимальное количество нод в группе"
+  type        = number
+  default     = 3
 }
 
 variable "node_vm_type" {
-  default = "standard-v2"
-}
-
-variable "node_disk_size" {
-  default = 64
+  description = "Тип виртуальной машины для нод"
+  type        = string
+  default     = "standard-v2"
 }
 
 variable "node_cores" {
@@ -46,9 +92,15 @@ variable "node_memory" {
   default     = 2
 }
 
-variable "subnet_a_cidr" {
-  default = "10.128.0.0/24"
+variable "node_disk_size" {
+  description = "Размер диска (ГБ) на одну ноду"
+  type        = number
+  default     = 64
 }
+
+#########################################
+# 🪣 Object Storage
+#########################################
 
 variable "static_bucket_name" {
   default = "dbykovski-momo-storage"

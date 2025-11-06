@@ -1,3 +1,4 @@
+# 🧩 Managed Kubernetes Cluster (Yandex Cloud)
 resource "yandex_kubernetes_cluster" "k8s" {
   name       = var.cluster_name
   network_id = yandex_vpc_network.this.id
@@ -23,6 +24,7 @@ resource "yandex_kubernetes_cluster" "k8s" {
   ]
 }
 
+# ⚙️ Node Group — управляемые worker-ноды
 resource "yandex_kubernetes_node_group" "default" {
   cluster_id = yandex_kubernetes_cluster.k8s.id
   name       = var.node_group_name

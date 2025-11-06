@@ -1,3 +1,6 @@
+# 🎛️ main.tf
+# Определение минимальных версий Terraform и провайдеров для проекта momo-store.
+
 terraform {
     required_version = ">= 1.5.7"
 
