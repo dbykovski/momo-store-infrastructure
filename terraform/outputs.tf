@@ -17,9 +17,3 @@ output "kubeconfig_path" {
   description = "Путь к kubeconfig файлу"
   value       = "~/.kube/config"
 }
-
-# Выводим публичный URL бакета
-output "static_bucket_url" {
-  description = "Публичный URL для доступа к статическим файлам"
-  value       = "https://storage.yandexcloud.net/${yandex_storage_bucket.static.bucket}/"
-}
