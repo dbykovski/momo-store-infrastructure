@@ -76,7 +76,24 @@ momo-store-infrastructure/
 
 ---
 
-### 2. Инициализация Terraform
+### 2. Подготовка доступа к Object Storage (S3 backend)
+
+Terraform хранит состояние (`terraform.tfstate`) в **Object Storage (S3)**.
+Для доступа нужно создать **статические ключи** в [Yandex Cloud → Сервисные аккаунты → Ключи доступа](https://console.cloud.yandex.ru/cloud?section=service-accounts).
+
+После создания ключей выполните команды:
+
+```bash
+export AWS_ACCESS_KEY_ID="<идентификатор_ключа>"
+export AWS_SECRET_ACCESS_KEY="<секретный_ключ>"
+```
+
+Эти переменные обеспечивают доступ Terraform к S3-хранилищу и backend'у,
+определённому в `backend.tf`.
+
+---
+
+### 3. Инициализация Terraform
 
 Terraform использует **S3-бэкенд** в Object Storage для хранения состояния (`terraform.tfstate`).
 
@@ -92,19 +109,7 @@ terraform apply
 Outputs:
 
 cluster_id = "cat9quf4qv9m8fr********"
-get_kubeconfig = yc managed-kubernetes cluster get-credentials momo-k8s --external --force
-static_bucket_url = "https://storage.yandexcloud.net/dbykovski-momo-storage/"
 ```
-
----
-
-### 3. Подключение к кластеру Kubernetes
-
-```bash
-yc managed-kubernetes cluster get-credentials momo-k8s --external --force
-kubectl get nodes
-```
-
 ---
 
 ## 🧩 Переменные Terraform
