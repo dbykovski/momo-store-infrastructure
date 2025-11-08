@@ -182,6 +182,14 @@ yc managed-kubernetes cluster get-credentials momo-k8s --external --force
 
 ---
 
+## 🌐 Проверка результата
+
+После успешного развёртывания инфраструктуры и деплоя приложения  
+проект доступен по адресу:  
+🔗 **[https://momo.dbykovski.ru](https://momo.dbykovski.ru)**
+
+---
+
 ## 👨‍💻 Автор
 
 - **Дмитрий Быковский**, std-ext-019-01  
