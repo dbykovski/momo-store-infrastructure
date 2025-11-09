@@ -41,7 +41,7 @@ momo-store-infrastructure/
 ├── service_accounts.tf # Сервисные аккаунты и IAM роли
 ├── k8s.tf # Создание Kubernetes кластера и node group
 ├── static-backet.tf # Создание S3-бакета и загрузка изображений
-├── outputs.tf # Вывод полезных данных и команд
+├── outputs.tf # Вывод полезных данных
 └── images/ # Локальные файлы для загрузки в Object Storage
 ```
 
