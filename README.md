@@ -12,7 +12,7 @@
 | Компонент | Назначение |
 |------------|------------|
 | **VPC (сеть + подсеть)** | Виртуальная частная сеть для компонентов Kubernetes |
-| **Service Accounts (2)** | Отдельные сервисные аккаунты для master и worker-нод |
+| **Service Accounts (4)** | Для доступа S3 бакет, создания инфраструктуры, SA для master и worker-нод |
 | **IAM роли** | Доступ к VPC, Compute, Registry и управлению кластером |
 | **Kubernetes Cluster** | Managed Service for Kubernetes (STABLE release channel) |
 | **Node Group** | Группа нод с авто-масштабированием (1–3 ноды) |
@@ -32,21 +32,19 @@
 ## 📦 Структура репозитория
 ```
 momo-store-infrastructure/
-├── backend.tf # Настройки удалённого хранения state в Object Storage
-├── main.tf # Определение провайдеров Terraform
-├── providers.tf # Подключение Yandex Cloud провайдера
-├── variables.tf # Переменные Terraform
-├── terraform.tfvars # Значения переменных
-├── network.tf # Создание VPC и подсети
-├── service_accounts.tf # Сервисные аккаунты и IAM роли
-├── k8s.tf # Создание Kubernetes кластера и node group
-├── static-backet.tf # Создание S3-бакета и загрузка изображений
-├── outputs.tf # Вывод полезных данных
-└── images/ # Локальные файлы для загрузки в Object Storage
+├── Terraform/
+├──── backend.tf # Настройки удалённого хранения state в Object Storage
+├──── k8s.tf # Создание Kubernetes кластера и node group
+├──── main.tf # Определение провайдеров Terraform
+├──── network.tf # Создание VPC и подсети
+├──── outputs.tf # Вывод полезных данных
+├──── providers.tf # Подключение Yandex Cloud провайдера
+├──── service_accounts.tf # Сервисные аккаунты и IAM роли
+├──── static-backet.tf # Создание S3-бакета и загрузка изображений
+├──── terraform.tfvars # Значения переменных
+├──── variables.tf # Переменные Terraform
+└──── images/ # Локальные файлы для загрузки в Object Storage
 ```
-
----
-
 
 ---
 
@@ -54,7 +52,7 @@ momo-store-infrastructure/
 
 ### 1. Подготовка окружения
 
-1. Установить зависимости (Устанавливаем утилиты yc, [`terraform`](https://developer.hashicorp.com/terraform/install)):
+Установить зависимости (Устанавливаем утилиты yc, [`terraform`](https://developer.hashicorp.com/terraform/install)):
 
    ```bash
    curl https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash source ~/.bashrc
@@ -65,37 +63,79 @@ momo-store-infrastructure/
    
    sudo apt update && sudo apt install terraform
    ```
-2. Аутентифицироваться в Яндекс.Облаке:
-
-   ```bash
-   yc init
-   ```
-3. Скачать JSON-ключ сервисного аккаунта и сохранить как `key.json` в корень проекта.
-
-> ⚠️ Файл `key.json` добавлен в `.gitignore`.
 
 ---
 
-### 2. Подготовка доступа к Object Storage (S3 backend)
+### 2. Создание сервисных аккаунтов и ключей доступа
 
-Terraform хранит состояние (`terraform.tfstate`) в **Object Storage (S3)**.
-Для доступа нужно создать **статические ключи** в [Yandex Cloud → Сервисные аккаунты → Ключи доступа](https://console.cloud.yandex.ru/cloud?section=service-accounts).
+Перед запуском Terraform необходимо создать **два сервисных аккаунта (SA)**:
 
-После создания ключей выполните команды:
+| Сервисный аккаунт      | Назначение                                                                             | Необходимые роли                                                                           |
+| ---------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| **terraform-admin**    | используется Terraform для создания ресурсов (VPC, кластер, сервисные аккаунты и т.д.) | `editor`, `vpc.admin`, `compute.admin`, `iam.admin`, `k8s.clusters.admin`, `storage.admin` |
+| **terraform-state-sa** | используется Terraform для доступа к Object Storage (S3 backend)                       | `storage.admin`                                                                            |
+
+#### 🔹 Шаг 1. Создание SA и выдача ролей
+
+```bash
+# Авторизация в облаке (если не выполнена)
+yc init
+
+# Создаём SA для Terraform
+yc iam service-account create --name tf-admin --description "Admin SA for Terraform"
+
+# Создаём SA для хранения state
+yc iam service-account create --name terraform-backend-sa --description "SA for Terraform S3 backend"
+
+# Назначаем роли (замените <FOLDER_ID> на ваш)
+FOLDER_ID=<your-folder-id>
+
+# Terraform backend SA
+yc resource-manager folder add-access-binding $FOLDER_ID \
+  --role storage.admin \
+  --subject serviceAccount:$(yc iam service-account get terraform-backend-sa --format json | jq -r .id)
+
+# Terraform admin SA
+yc resource-manager folder add-access-binding $FOLDER_ID \
+  --role admin \
+  --subject serviceAccount:$(yc iam service-account get tf-admin --format json | jq -r .id)
+```
+
+#### 🔹 Шаг 2. Создание ключей доступа для S3 backend
+
+```bash
+yc iam access-key create --service-account-name terraform-backend-sa
+```
+
+В ответе появятся поля `access_key.id` и `secret`, сохраните их в переменные окружения:
 
 ```bash
 export AWS_ACCESS_KEY_ID="<идентификатор_ключа>"
 export AWS_SECRET_ACCESS_KEY="<секретный_ключ>"
 ```
 
-Эти переменные обеспечивают доступ Terraform к S3-хранилищу и backend'у,
-определённому в `backend.tf`.
+#### 🔹 Шаг 3. Создание JSON-ключа для Terraform
+
+```bash
+yc iam key create \
+  --service-account-name terraform-admin \
+  --output key.json
+```
+
+Файл `key.json` должен находиться в корне проекта и добавлен в `.gitignore`.
 
 ---
 
 ### 3. Инициализация Terraform
 
-Terraform использует **S3-бэкенд** в Object Storage для хранения состояния (`terraform.tfstate`).
+Клонируйте репозиторий и перейдите в директорию с кодом:
+
+```bash
+git clone https://gitlab.praktikum-services.ru/std-ext-019-01/momo-store-infrastructure.git
+cd momo-store-infrastructure/terraform
+```
+
+Инициализируйте и примените конфигурацию:
 
 ```bash
 terraform init
@@ -103,13 +143,13 @@ terraform plan
 terraform apply
 ```
 
-После успешного создания инфраструктуры Terraform выведет:
+После успешного выполнения Terraform создаст:
 
-```bash
-Outputs:
+* сеть и подсеть VPC;
+* сервисные аккаунты с нужными IAM-ролями;
+* Managed Kubernetes-кластер с нод-группой;
+* публичный бакет для статики (`dbykovski-momo-storage`).
 
-cluster_id = "cat9quf4qv9m8fr********"
-```
 ---
 
 ## 🧩 Переменные Terraform
@@ -136,11 +176,15 @@ cluster_id = "cat9quf4qv9m8fr********"
 
 ## 🪣 Object Storage
 
-После выполнения `terraform apply` создаётся публичный бакет
-`https://storage.yandexcloud.net/dbykovski-momo-storage/`,
+После выполнения `terraform apply` создаётся публичный бакет:
+
+```
+https://storage.yandexcloud.net/dbykovski-momo-storage/
+```
+
 куда автоматически загружаются файлы из папки `./images`.
 
-Права доступа:
+**Права доступа:**
 
 * ✅ чтение — публичное
 * 🚫 листинг содержимого — запрещён
