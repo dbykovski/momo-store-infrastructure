@@ -18,7 +18,7 @@
 | **Node Group** | Группа нод с авто-масштабированием (1–3 ноды) |
 | **S3 Bucket** | Object Storage для хранения изображений и Terraform state |
 | **Static Upload** | Автоматическая загрузка файлов из `./images` в бакет |
-| **Outputs** | Команда для получения kubeconfig через `yc` CLI |
+| **Outputs** | Вывод cluster_id Managed Kubernetes Cluster |
 
 ---
 
